@@ -14,6 +14,12 @@
   btn.className = 'atras'; btn.type = 'button'; btn.setAttribute('aria-label', 'Atrás'); btn.innerHTML = '‹ <span>Atrás</span>';
   btn.onclick = back;
   if (top) top.insertBefore(btn, top.firstChild);
+  // 1b) celular/tablet: burbuja grande con flecha, ~1 cm más abajo que la barra (lejos del reloj y la isla del iPhone)
+  const bub = document.createElement('button');
+  bub.className = 'atras-bub'; bub.type = 'button'; bub.setAttribute('aria-label', 'Atrás');
+  bub.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H6M12 5l-7 7 7 7"/></svg>';
+  bub.onclick = (e) => { e.stopPropagation(); back(); };
+  document.body.appendChild(bub);
   // 2) dentro de las pantallas completas que no traen su propio botón de volver
   const page = $('#page'), sheet = $('#sheet');
   function decoratePage() {
@@ -46,7 +52,8 @@
   // mostrar u ocultar según haya a dónde volver
   function refresh() {
     const can = window.canBack ? window.canBack() : false;
-    btn.classList.toggle('on', can);
+    btn.classList.toggle('on', can); bub.classList.toggle('on', can);
+    document.documentElement.classList.toggle('bub-on', can);
     decoratePage(); decorateSheet();
     if (can) arm();
   }

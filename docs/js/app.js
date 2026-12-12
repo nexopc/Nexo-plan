@@ -1,7 +1,7 @@
 /* NEXO PLAN — lógica de la app */
 (function () {
   'use strict';
-  const APP_VERSION = 17, APP_NAME = '2.0';
+  const APP_VERSION = 18, APP_NAME = '2.1';
   const NO_METAS = true; // (27 nov 2026) sin metas: los proyectos son nombre, notas y tareas
   const N = window.NexoNative || null; // puente con Android (no existe en el navegador)
   const $ = (s, r = document) => r.querySelector(s);
@@ -1525,10 +1525,11 @@
     const prevSeen = S.seenVersion || 1;
     S.seenVersion = APP_VERSION; if (S.appUpd && S.appUpd.version <= APP_VERSION) S.appUpd = null; save();
     openSheet('<div class="det"><h2>Novedades de NEXO PLAN ' + APP_NAME + ' ✨</h2>' +
-      '<div class="step"><b>◉</b><span><b>Ahora:</b> abres la app y ves el bloque en el que estás con TODAS sus tareas, ordenadas por importancia × urgencia. Botones: ✓ Hecha · ⏭ Después · ✕ No pude · ⏱ Tiempo · 📝 Nota · ↗ App. Desliza → hecha, ← después.</span></div>' +
+      '<div class="step"><b>←</b><span><b>Botón atrás grande:</b> en el celular ahora es una burbuja con flecha, un poco más abajo, lejos del reloj del iPhone. Aparece siempre que haya a dónde volver.</span></div>' +
+      (prevSeen < 17 ? '<div class="step"><b>◉</b><span><b>Ahora:</b> abres la app y ves el bloque en el que estás con TODAS sus tareas, ordenadas por importancia × urgencia. Botones: ✓ Hecha · ⏭ Después · ✕ No pude · ⏱ Tiempo · 📝 Nota · ↗ App. Desliza → hecha, ← después.</span></div>' +
       '<div class="step"><b>⚡</b><span><b>Tu día se organiza solo</b> 10 min antes de levantarte: agranda el bloque del área que tiene tareas 🔴, achica las que no tienen, respeta clases, colegio, citas 🔒 y tus horas seguras. Siempre con ↩ Deshacer.</span></div>' +
       '<div class="step"><b>🔔</b><span><b>Bandeja de avisos</b> arriba a la derecha (la misma en Harvey y el Hub). En <b>Yo → Avisos en este dispositivo</b> activa los avisos con la app cerrada en iPhone, iPad, Android y PC.</span></div>' +
-      '<div class="step"><b>🎯</b><span><b>Áreas</b> en Yo: horas seguras (lo mínimo) y esperadas (lo ideal) de cada área, y a qué hora te levantas.</span></div>' +
+      '<div class="step"><b>🎯</b><span><b>Áreas</b> en Yo: horas seguras (lo mínimo) y esperadas (lo ideal) de cada área, y a qué hora te levantas.</span></div>' : '') +
       (prevSeen < 15 ? '<div class="step"><b>🎥</b><span><b>Grabaciones de NEXO Studio:</b> cuando pones fecha y hora a una escena, llega sola como cita 🔒 fija con el lugar y los planos. Si cambias la hora en Studio, aquí se actualiza. Las misiones de Studio (guion, editar, preparar grabación) también entran en ⚡ Organizar.</span></div>' : '') +
       (prevSeen < 14 ? '<div class="step"><b>🎯</b><span><b>Misiones de NEXO Negocios:</b> cobrar, hacer seguimiento, contactar prospectos… se crean solas según tu meta y ⚡ Organizar las mete en tus ratos Libre (en naranja). Al marcarlas aquí se marcan en Negocios.</span></div>' : '') +
       (prevSeen < 13 ? '<div class="step"><b>‹</b><span><b>Botón Atrás en iPhone:</b> arriba a la izquierda siempre que haya a dónde volver, ✕ en cada ventana (o deslízala hacia abajo) y desliza desde el borde izquierdo para volver.</span></div>' : '') +
