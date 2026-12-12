@@ -534,3 +534,23 @@ header.top { justify-content: flex-start; } header.top .top-r { margin-left: aut
 .ar-c { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--mut); }
 .ar-c .stp { justify-self: end; }
 @media (min-width: 900px) { .ar-c { grid-template-columns: auto auto auto auto; } }
+
+/* ---------- 2.1 · Burbuja ‹ atrás grande (celular y tablet) ----------
+   ~1 cm más abajo que la barra de arriba: el dedo no choca con el reloj ni la isla del iPhone. */
+.atras-bub { display: none; position: fixed; z-index: 35; left: max(12px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 70px);
+  width: 56px; height: 56px; border-radius: 50%; place-items: center; color: #05070d; background: var(--cyan);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--cyan) 35%, transparent), 0 2px 8px #0008; transition: transform .12s; -webkit-tap-highlight-color: transparent; }
+.atras-bub:active { transform: scale(.9); }
+@media (max-width: 899px) {
+  .atras, .atras.on { display: none !important; }
+  .atras-bub.on { display: grid; }
+  .bub-on main#view { padding-top: 68px; }
+  /* pantallas completas: el título queda al lado de la burbuja */
+  .page { padding-top: calc(env(safe-area-inset-top) + 70px); }
+  .page > .back:first-child { display: flex; align-items: center; min-height: 56px; margin: 0 0 12px; padding-left: 68px; font-size: 16px; }
+  .page > .atras-p:first-child { visibility: hidden; }
+  .page > .maphead:first-child { min-height: 56px; padding-left: 68px; }
+  /* ventanas de abajo: empiezan debajo de la burbuja para que siempre se pueda tocar */
+  .sheet { max-height: calc(100vh - env(safe-area-inset-top) - 136px); max-height: calc(100dvh - env(safe-area-inset-top) - 136px); }
+  .sheet-x { width: 42px; height: 42px; font-size: 17px; }
+}
