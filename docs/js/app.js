@@ -1,7 +1,7 @@
 /* NEXO PLAN — lógica de la app */
 (function () {
   'use strict';
-  const APP_VERSION = 15, APP_NAME = '1.12';
+  const APP_VERSION = 17, APP_NAME = '2.0';
   const NO_METAS = true; // (27 nov 2026) sin metas: los proyectos son nombre, notas y tareas
   const N = window.NexoNative || null; // puente con Android (no existe en el navegador)
   const $ = (s, r = document) => r.querySelector(s);
@@ -521,14 +521,17 @@
 
   function setTab(t) {
     tab = t;
-    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    const on = t === 'hoy' && hoyView === 'agenda' ? 'agenda' : t;
+    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === on));
     render(); window.scrollTo(0, 0);
   }
-  $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { if (b.dataset.tab === 'hoy') dayOffset = 0; setTab(b.dataset.tab); } });
+  $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.tab; if (t === 'agenda') { hoyView = 'agenda'; setTab('hoy'); return; } if (t === 'hoy') { dayOffset = 0; hoyView = 'dia'; } setTab(t); });
 
   function render() {
     const d = today(); const tr = tripOf(iso(d));
-    $('#topRight').innerHTML = tr ? '✈️ Fuera de casa<br>' + d.getDate() + ' ' + MESES[d.getMonth()] : 'Semana ' + weekOf(d) + '<br>' + d.getDate() + ' ' + MESES[d.getMonth()];
+    $('#topRight').innerHTML = (window.AV ? AV.bell() : '') + '<span class="top-d">' + (tr ? '✈️ Fuera de casa<br>' + d.getDate() + ' ' + MESES[d.getMonth()] : 'Semana ' + weekOf(d) + '<br>' + d.getDate() + ' ' + MESES[d.getMonth()]) + '</span>';
+    const on = tab === 'hoy' && hoyView === 'agenda' ? 'agenda' : tab;
+    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === on));
     ({ hoy: renderHoy, metas: renderMetas, ejercicio: renderEj, semana: renderSemana, yo: renderYo })[tab]();
   }
   function updBanner() {
@@ -548,9 +551,9 @@
     if (hoyView === 'asis' && window.AS) { AS.render(h); return; }
 
     const d = addDays(today(), dayOffset); const di = iso(d); const isToday = dayOffset === 0;
-    const tr = tripOf(di);
+    const tr = tripOf(di); if (window.AH) AH._ctx = null;
     h += '<div class="dayhead"><button class="arr" data-a="prev">‹</button><div class="d"><b>' + fmtDate(d) + '</b><span>' + (tr ? '✈️ Fuera de casa' : 'Semana ' + weekOf(d)) + '</span>' +
-      (isToday ? '' : '<br><button class="chipbtn" data-a="today">Volver a hoy</button>') + '</div><button class="arr" data-a="next">›</button></div>';
+      (isToday ? '<br><button class="chipbtn" data-wk="1">📅 Ver semana</button>' : '<br><button class="chipbtn" data-a="today">Volver a hoy</button>') + '</div><button class="arr" data-a="next">›</button></div>';
 
     if (tr) {
       const plan = tripPlan(tr, d); const dn = (tr.done && tr.done[di]) || {};
@@ -593,6 +596,7 @@
         }
         const pct = live ? Math.round(100 * (nm - mins(s0)) / Math.max(1, mins(e0) - mins(s0))) : 0;
         h += '<div class="now ' + (live ? '' : 'off') + '" data-open="' + b.id + '"><small>● ' + (live ? 'AHORA' : 'SIGUE') + ' · ' + h12(s0) + ' – ' + h12(e0) + '</small><h3>' + (S.anchors[b.id] ? '⚓ ' : '') + esc(title) + '</h3><p>' + esc(sub) + '</p>' + (live ? '<div class="bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' : '') + '</div>';
+        if (live && window.AH && (CATS[b.cat].check || b.cat === 'libre') && b.cat !== 'colegio' && !pausa(b, d)) { AH._ctx = [d, b]; h += AH.html(d, b); }
       } else {
         h += '<div class="now off"><small>● DESCANSO</small><h3>A dormir 😴</h3><p>Mañana a las 5:00 am empieza tu día.</p></div>';
       }
@@ -610,7 +614,8 @@
     const cntH = isToday && window.CNT && !NO_METAS ? CNT.hoyHtml() : '';
     if (cntH && nm >= 18 * 60) h += cntH;
     if (isToday && !NO_METAS) { const R = ruta(null); const n = R.atrasadas.length; h += '<button class="rutaline ' + (n ? 'bad' : '') + '" data-ruta="1">🧭 Tu ruta: ' + (n ? n + ' meta(s) atrasada(s) · deberías estar en ' + esc(P[R.atrasadas[0].pid].short) + ' ' + R.atrasadas[0].id : 'vas al día ✓ · ' + R.enCurso.length + ' meta(s) en curso') + ' ›</button>'; }
-    if (window.PR) h += PR.hoyHtml(d); // ⚡ lo organizado, arriba y a la vista
+    if (window.ORG) h += ORG.hoyHtml(d); // ⚡ el organizador automático: qué cambió y ↩ deshacer
+    if (window.PR) h += PR.hoyHtml(d); // lo que ya habías puesto con el ⚡ Organizar de antes (si hay)
     if (!Object.keys(S.anchors).length && isToday) h += '<div class="box">⚓ <strong>Escoge 3 bloques ancla:</strong> los que no negocias pase lo que pase. Toca un bloque y luego “Hacer bloque ancla”. Cuando esos estén firmes, sumas los demás.</div>';
     bl.forEach((b) => {
       const c = CATS[b.cat]; const pz = pausa(b, d);
@@ -620,7 +625,7 @@
       const stTxt = st === 'half' ? '½ A medias' : st === 'no' ? '✕ No pude' + (why ? ' · ' + why : '') : '';
       h += '<div class="item ' + ({ ok: 'done ', half: 'half ', no: 'no ' }[st] || '') + (isCur ? 'cur' : '') + '" style="--c:' + c.color + '">' +
         '<button class="chk" data-chk="' + b.id + '" aria-label="Marcar ' + esc(b.title) + '">' + ({ ok: '✓', half: '½', no: '✕' }[st] || '') + '</button>' +
-        '<div class="bd" data-open="' + b.id + '"><div class="t">' + (S.anchors[b.id] ? '⚓ ' : '') + (b.fijo ? '🔒 ' : '') + esc(b.title) + '</div><div class="h">' + h12(b.s) + ' – ' + h12(b.e) + (stTxt ? ' · <span class="stt">' + esc(stTxt) + '</span>' : '') + '</div>' +
+        '<div class="bd" data-open="' + b.id + '"><div class="t">' + (S.anchors[b.id] ? '⚓ ' : '') + (b.fijo ? '🔒 ' : '') + esc(b.title) + '</div><div class="h">' + h12(b.s) + ' – ' + h12(b.e) + (stTxt ? ' · <span class="stt">' + esc(stTxt) + '</span>' : '') + (window.AH && !st && b.cat !== 'colegio' ? (function (n) { return n ? ' · <b class="ntk">' + n + ' tarea' + (n > 1 ? 's' : '') + '</b>' : ''; })(AH.countOf(b, d)) : '') + '</div>' +
         (tp.t && b.cat !== 'colegio' && !stTxt ? '<div class="sub">' + esc(tp.t) + '</div>' : '') + (tp.carry && !st ? '<div class="carry">↪ ' + tp.carry + ' bloque' + (tp.carry > 1 ? 's' : '') + ' sin hacer' + (tp.carry >= 3 ? ' · sigue aquí' : '') + '</div>' : '') + (isCur && !st ? '<div class="sub cy">AHORA · toca el cuadro para marcar</div>' : '') + '</div>' +
         (c.tag ? '<div class="tag">' + c.tag + '</div>' : '') + '</div>';
       if (markOpen === di + '|' + b.id) {
@@ -643,6 +648,9 @@
     $('#view').innerHTML = h;
     $('#view').onclick = (e) => {
       if (onUpd(e)) return;
+      if (window.AH && AH._ctx && AH.click(e, AH._ctx[0], AH._ctx[1])) return;
+      if (e.target.closest('[data-wk]')) { setTab('semana'); return; }
+      if (window.ORG && ORG.hoyClick(e, d)) return;
       if (window.PR && PR.hoyClick(e, d)) return;
       const v = e.target.closest('[data-v]'); if (v) { hoyView = v.dataset.v; renderHoy(); return; }
       const a = e.target.closest('[data-a]'); if (a) { markOpen = null; dayOffset += a.dataset.a === 'prev' ? -1 : a.dataset.a === 'next' ? 1 : -dayOffset; renderHoy(); return; }
@@ -1247,7 +1255,7 @@
       '<div class="muted">Aún no tienes. En Hoy, toca un bloque → “Hacer bloque ancla”. Recomendado: empieza con 3.</div>') + '</div>';
 
     NP.hooks.yo.forEach((f) => { try { h += f(); } catch (e) { console.error(e); } });
-    h += '<div class="sec">Notificaciones</div><div class="card" id="nst">' + (N ? 'Revisando…' : '📱 Estás en la versión web (iPhone). Los avisos con la app cerrada llegan en una próxima fase: mientras tanto, abre la app y mira “Tus 3 de hoy”. Se actualiza sola.' + (window.matchMedia && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone ? '<br><br><b>Para instalarla:</b> en Safari toca Compartir ⬆️ → “Agregar a inicio”.' : '')) + '</div>';
+    if (!N && window.AV) h += AV.yoHtml(); else h += '<div class="sec">Notificaciones</div><div class="card" id="nst">' + (N ? 'Revisando…' : '📱 Estás en la versión web (iPhone). Los avisos con la app cerrada llegan en una próxima fase: mientras tanto, abre la app y mira “Tus 3 de hoy”. Se actualiza sola.' + (window.matchMedia && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone ? '<br><br><b>Para instalarla:</b> en Safari toca Compartir ⬆️ → “Agregar a inicio”.' : '')) + '</div>';
     if (N) h += '<div class="row2"><button class="btn cy sm" data-act="perm">Activar permisos</button><button class="btn alt sm" data-act="test">Probar aviso</button></div><div class="row2"><button class="btn alt sm" data-act="bat">Batería: sin restricción</button><button class="btn alt sm" data-act="resched">Reprogramar</button></div>';
     h += '<div class="sec">Avisarme…</div><div class="card">';
     Object.keys(CATS).filter((k) => (CATS[k].check || CATS[k].toggle) && k !== 'colegio' && (k !== 'trabajo' || HORARIO.some((b) => b.cat === 'trabajo'))).forEach((k) => { h += '<div class="set-row"><span>' + esc(CATS[k].n) + '</span><button class="sw ' + (isNotifOn(k) ? 'on' : '') + '" data-nt="' + k + '"></button></div>'; });
@@ -1400,12 +1408,14 @@
   }
 
   // ---------- Notificaciones (las programa Android) ----------
-  function scheduleNotifs() {
-    if (!N) return;
+  // Android (APK): los programa el teléfono · Web (iPhone, iPad, PC, Mac): van a la bandeja 🔔 y al servidor de avisos (avisos.js)
+  let schedT = 0;
+  function scheduleNotifs() { if (N) return buildNotifs(); clearTimeout(schedT); schedT = setTimeout(buildNotifs, 400); }
+  function buildNotifs() {
     const items = []; const now = Date.now(); const t0 = today();
     const push = (t, key, title, body, x) => { if (t > now) items.push(Object.assign({ t, key, title, body, nid: hash(key + '#' + t) }, x || {})); };
     const askEnd = S.marcar.fin !== false; const cierre = S.marcar.cierre || '20:35';
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < (N ? 14 : 7); k++) {
       const d = addDays(t0, k); const di = iso(d); const tr = tripOf(di);
       if (tr) {
         if (isNotifOn('viaje')) {
@@ -1460,7 +1470,8 @@
     }
     NP.hooks.notif.forEach((f) => { try { f(push, now, t0); } catch (e) { console.error(e); } });
     const template = HORARIO.filter((b) => CATS[b.cat].check && isNotifOn(b.cat)).map((b) => ({ dow: b.d, min: mins(b.s), id: b.id, title: '⏰ ' + h12(b.s) + ' · ' + b.title, body: 'Abre NEXO PLAN para ver el tema de hoy.' }));
-    try { N.setSchedule(JSON.stringify({ items, template })); } catch (e) {}
+    if (N) { try { N.setSchedule(JSON.stringify({ items, template })); } catch (e) {} }
+    if (window.AV) { try { AV.plan(items); } catch (e) { console.error(e); } }
   }
 
   function takeChecks() {
@@ -1514,7 +1525,11 @@
     const prevSeen = S.seenVersion || 1;
     S.seenVersion = APP_VERSION; if (S.appUpd && S.appUpd.version <= APP_VERSION) S.appUpd = null; save();
     openSheet('<div class="det"><h2>Novedades de NEXO PLAN ' + APP_NAME + ' ✨</h2>' +
-      '<div class="step"><b>🎥</b><span><b>Grabaciones de NEXO Studio:</b> cuando pones fecha y hora a una escena, llega sola como cita 🔒 fija con el lugar y los planos. Si cambias la hora en Studio, aquí se actualiza. Las misiones de Studio (guion, editar, preparar grabación) también entran en ⚡ Organizar.</span></div>' +
+      '<div class="step"><b>◉</b><span><b>Ahora:</b> abres la app y ves el bloque en el que estás con TODAS sus tareas, ordenadas por importancia × urgencia. Botones: ✓ Hecha · ⏭ Después · ✕ No pude · ⏱ Tiempo · 📝 Nota · ↗ App. Desliza → hecha, ← después.</span></div>' +
+      '<div class="step"><b>⚡</b><span><b>Tu día se organiza solo</b> 10 min antes de levantarte: agranda el bloque del área que tiene tareas 🔴, achica las que no tienen, respeta clases, colegio, citas 🔒 y tus horas seguras. Siempre con ↩ Deshacer.</span></div>' +
+      '<div class="step"><b>🔔</b><span><b>Bandeja de avisos</b> arriba a la derecha (la misma en Harvey y el Hub). En <b>Yo → Avisos en este dispositivo</b> activa los avisos con la app cerrada en iPhone, iPad, Android y PC.</span></div>' +
+      '<div class="step"><b>🎯</b><span><b>Áreas</b> en Yo: horas seguras (lo mínimo) y esperadas (lo ideal) de cada área, y a qué hora te levantas.</span></div>' +
+      (prevSeen < 15 ? '<div class="step"><b>🎥</b><span><b>Grabaciones de NEXO Studio:</b> cuando pones fecha y hora a una escena, llega sola como cita 🔒 fija con el lugar y los planos. Si cambias la hora en Studio, aquí se actualiza. Las misiones de Studio (guion, editar, preparar grabación) también entran en ⚡ Organizar.</span></div>' : '') +
       (prevSeen < 14 ? '<div class="step"><b>🎯</b><span><b>Misiones de NEXO Negocios:</b> cobrar, hacer seguimiento, contactar prospectos… se crean solas según tu meta y ⚡ Organizar las mete en tus ratos Libre (en naranja). Al marcarlas aquí se marcan en Negocios.</span></div>' : '') +
       (prevSeen < 13 ? '<div class="step"><b>‹</b><span><b>Botón Atrás en iPhone:</b> arriba a la izquierda siempre que haya a dónde volver, ✕ en cada ventana (o deslízala hacia abajo) y desliza desde el borde izquierdo para volver.</span></div>' : '') +
       '<div class="step"><b>🧹</b><span><b>Sin metas:</b> cada proyecto es solo su nombre, tus notas y sus tareas. Tus bloques muestran la próxima tarea del proyecto.</span></div>' +

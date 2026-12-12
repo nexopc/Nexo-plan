@@ -10,6 +10,7 @@
   const stOf = (k) => ST.find((s) => s[0] === k) || ST[0];
   const score = (t) => (Number(t.imp) || 3) * (Number(t.urg) || 3);
   const MINS = [15, 30, 45, 60, 90];
+  const AREAS = () => Object.keys(window.CATS).filter((k) => window.CATS[k].check && !['ejercicio', 'dormir', 'trabajo', 'colegio'].includes(k));
   let view = 'proyectos', tFilter = 'pend';
 
   // ---------- NEXO Brain (el mismo almacén de la red NEXO) ----------
@@ -122,6 +123,7 @@
     const status = isB ? (pst()[id] || 'activo') : (p.status || 'activo'); const color = p.color || '#00e5ff';
     let h = '<button class="back" data-x="1">‹ Proyectos</button><div class="det"><div class="pill" style="background:' + color + '33;color:' + color + '">PROYECTO</div><h2>' + esc(p.name) + '</h2>';
     h += '<div class="f">ESTADO</div><div class="chips wrap">' + ST.map(([k, ic, lb]) => '<button class="chip ' + (status === k ? 'on' : '') + '" style="--cc:' + color + '" data-ps="' + k + '">' + ic + ' ' + lb + '</button>').join('') + '</div>';
+    if (!isB) { const ar = p.area || 'tareas'; h += '<div class="f">ÁREA DEL HORARIO · SUS TAREAS CAEN EN ESOS BLOQUES</div><div class="chips wrap">' + AREAS().map((k) => '<button class="chip ' + (ar === k ? 'on' : '') + '" style="--cc:' + window.CATS[k].color + '" data-par="' + k + '">' + esc(window.CATS[k].n) + '</button>').join('') + '</div>'; }
     if (status === 'futuro' && !isB) h += '<div class="f">EMPIEZA</div><input type="date" id="prStart" value="' + esc(p.start || '') + '">';
     h += '<div class="f">📝 NOTAS</div><textarea id="prNotes" data-pid="' + esc(id) + '" rows="4" placeholder="Ideas, enlaces, lo que no quieres olvidar de este proyecto…">' + esc(notesOf(id)) + '</textarea><div class="muted" id="prSaved" style="font-size:12px;min-height:16px"></div>';
     // tareas propias del proyecto
@@ -139,6 +141,7 @@
     $('#page').onchange = (e) => { if (e.target.id === 'prStart') { B.update('proyectos', id, { start: e.target.value }); } if (e.target.id === 'prNotes') flushNotes(); };
     let nt = 0; $('#page').oninput = (e) => { if (e.target.id !== 'prNotes') return; clearTimeout(nt); const v = e.target.value; nt = setTimeout(() => { setNotes(id, v); const sv = $('#prSaved'); if (sv) sv.textContent = '✓ Guardado'; }, 500); };
     $('#page').onclick = (e) => {
+      const par = e.target.closest('[data-par]'); if (par) { B.update('proyectos', id, { area: par.dataset.par }); projectPage(id); return; }
       if (e.target.closest('[data-x]')) { flushNotes(); X.closePage(); X.render(); return; }
       const ps = e.target.closest('[data-ps]');
       if (ps) { if (isB) { pst()[id] = ps.dataset.ps; X.save(); } else B.update('proyectos', id, { status: ps.dataset.ps }); X.toast(stOf(ps.dataset.ps)[1] + ' ' + stOf(ps.dataset.ps)[2]); projectPage(id); return; }
@@ -290,8 +293,8 @@
   function hoyHtml(d) {
     const di = X.iso(d); if (di < X.iso(X.today())) return '';
     const L = X.S.agenda.filter((x) => x.kind === 'flex' && x.slot && X.iso(new Date(x.slot)) === di).sort((a, b) => a.slot - b.slot);
-    let h = '<div class="sec" style="display:flex;justify-content:space-between;align-items:center">⚡ Organizado' + (L.length ? ' (' + L.filter((x) => x.done).length + '/' + L.length + ')' : '') + '<button class="chipbtn onb" data-orgh="1" style="margin:0">⚡ Organizar</button></div>';
-    if (!L.length) return h + '<p class="muted" style="margin:0 0 8px">Toca ⚡ Organizar: propongo dónde van tus tareas y tu estudio en tus ratos libres.</p>';
+    let h = '<div class="sec">📌 Lo que pusiste en tus ratos libres (' + L.filter((x) => x.done).length + '/' + L.length + ')</div>';
+    if (!L.length) return ''; // (NEXO PLAN 2) el organizador automático reemplaza esta sección cuando está vacía
     L.forEach((x) => { h += '<div class="item ' + (x.done ? 'done' : '') + '" style="--c:' + (x.topic ? '#ffc23d' : x.mision ? '#ff8a1f' : '#00e5ff') + '"><button class="chk" data-ofd="' + esc(x.id) + '">' + (x.done ? '✓' : '') + '</button><div class="bd" data-ofo="' + esc(x.id) + '"><div class="t">' + esc(x.title) + '</div><div class="h">' + X.h12(X.hhmmOf(x.slot)) + ' · ' + (x.dur || 30) + ' min' + (x.moves ? ' · reprogramado' : '') + '</div></div></div>'; });
     return h;
   }

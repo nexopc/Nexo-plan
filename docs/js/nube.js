@@ -97,9 +97,9 @@
 
   X.hooks.boot.push(async () => {
     const c = await client(); if (!c) return;
-    c.auth.onAuthStateChange((_e, s) => { const u = s && s.user; if (u && (!user || user.id !== u.id)) { user = u; start(); } if (!u) user = null; });
+    c.auth.onAuthStateChange((_e, s) => { const u = s && s.user; if (u && (!user || user.id !== u.id)) { user = u; start(); if (window.AV) AV.onUser(); } if (!u) user = null; });
     const { data } = await c.auth.getSession();
-    if (data.session && !user) { user = data.session.user; start(); }
+    if (data.session && !user) { user = data.session.user; start(); if (window.AV) AV.onUser(); }
   });
-  window.NEXO_NUBE = { token: async () => { const c = await client(); if (!c) return null; const { data } = await c.auth.getSession(); return data.session ? data.session.access_token : null; } };
+  window.NEXO_NUBE = { client, user: () => user, URL, KEY, token: async () => { const c = await client(); if (!c) return null; const { data } = await c.auth.getSession(); return data.session ? data.session.access_token : null; } };
 })();
