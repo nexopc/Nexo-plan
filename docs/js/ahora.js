@@ -42,10 +42,13 @@
   // todas las tareas de un bloque, ordenadas por puntaje
   function tasksOf(b, d) {
     const S = st(); const di = X.iso(d); const key = di + '|' + b.id; const st0 = B(); if (!st0) return [];
-    const L = st0.list('tareas').filter((t) => !t.done && activeProj(t) && fits(b.cat, areaOf(t)) && S.later[t.id] !== key)
-      .map((t) => ({ id: t.id, kind: 'task', title: t.title, imp: Number(t.imp) || 3, urg: urgOf(t), s: scoreOf(t), min: t.minutes || 30, app: t.app || APP_BY_CAT[b.cat] || '', notes: t.notes || '' }));
+    const out = (id) => S.later[id] === key || S.later[id] === di + '|*'; // ⏭ después en este bloque · 📦 no cupo hoy
+    const libre = b.cat === 'libre'; // rato libre: tareas cortas (≤ 30 min) de cualquier área
+    let L = st0.list('tareas').filter((t) => !t.done && activeProj(t) && !out(t.id) && (libre ? (Number(t.minutes) || 30) <= 30 : fits(b.cat, areaOf(t))))
+      .map((t) => { const a = areaOf(t); return { id: t.id, kind: 'task', title: t.title, imp: Number(t.imp) || 3, urg: urgOf(t), s: scoreOf(t), min: t.minutes || 30, app: t.app || APP_BY_CAT[libre ? a : b.cat] || '', notes: t.notes || '' }; });
+    if (libre) return L.sort((a, c) => c.s - a.s).slice(0, 3);
     if (MISION_CATS.includes(b.cat)) {
-      st0.list('misiones').filter((m) => !m.done && (m.date || '').slice(0, 10) === di && S.later[m.id] !== key)
+      st0.list('misiones').filter((m) => !m.done && (m.date || '').slice(0, 10) === di && !out(m.id))
         .forEach((m) => L.push({ id: m.id, kind: 'mision', title: m.title, imp: 4, urg: 4, s: 16, min: m.minutes || 15, app: m.app || 'negocios', notes: '' }));
     }
     return L.sort((a, c) => c.s - a.s);
@@ -53,11 +56,12 @@
 
   function html(d, b) {
     const L = tasksOf(b, d); const S = st();
+    if (!L.length && b.cat === 'libre') return '';
     if (!L.length) return '<div class="ah"><p class="ah-empty">Sin tareas en este bloque. Trabaja en ' + esc(window.CATS[b.cat].n) + ' a tu ritmo.</p></div>';
     if (!sel || !L.find((x) => x.id === sel)) sel = L[0].id;
     const cur = L.find((x) => x.id === sel); const app = APPS[cur.app];
     const cr = S.crono && S.crono.id === cur.id ? Math.floor((Date.now() - S.crono.t0) / 60000) : null;
-    let h = '<div class="ah">';
+    let h = '<div class="ah">' + (b.cat === 'libre' ? '<p class="ah-k">Rato libre · si quieres, adelanta algo corto</p>' : '');
     h += L.map((x) => '<div class="ah-r ' + (x.id === sel ? 'on' : '') + '" data-ahs="' + esc(x.id) + '"><span class="ah-s" style="background:' + band(x.s) + '">' + x.s + '</span><div class="ah-b"><div class="ah-t">' + esc(x.title) + '</div>' +
       (x.id === sel ? '<div class="ah-h">' + x.imp + ' × ' + x.urg + ' · ' + x.min + ' min' + (x.kind === 'mision' ? ' · misión' : '') + (x.notes ? ' · 📝' : '') + '</div>' : '') + '</div></div>').join('');
     h += '<div class="ah-acts">' +
@@ -87,7 +91,8 @@
   function later(d, b, x, why) {
     const S = st(); S.later[x.id] = X.iso(d) + '|' + b.id; // sale de este bloque; vuelve en el próximo de su área
     if (why && x.kind === 'task') { const t = B().get('tareas', x.id); B().update('tareas', x.id, { skips: ((t && t.skips) || 0) + 1, lastSkip: why }); }
-    sel = null; X.save(); X.toast(why ? 'Anotado: ' + why + '. Pasa al próximo bloque de ' + window.CATS[b.cat].n + '.' : '⏭ Pasa al próximo bloque de ' + window.CATS[b.cat].n + '.', 3000);
+    const dest = b.cat === 'libre' ? 'Queda para el bloque de su área.' : 'Pasa al próximo bloque de ' + window.CATS[b.cat].n + '.';
+    sel = null; X.save(); X.toast(why ? 'Anotado: ' + why + '. ' + dest : '⏭ ' + dest, 3000);
   }
   function noPude(d, b, x) {
     X.openSheet('<div class="det"><h2>¿Qué pasó con “' + esc(x.title) + '”?</h2><div class="mwhy">' + X.MOTIVOS_NO.map((m) => '<button data-ahw="' + esc(m) + '">' + esc(m) + '</button>').join('') + '</div><button class="btn alt sm" data-ahc="1">Cancelar</button></div>');

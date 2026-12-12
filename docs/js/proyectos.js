@@ -293,8 +293,8 @@
   function hoyHtml(d) {
     const di = X.iso(d); if (di < X.iso(X.today())) return '';
     const L = X.S.agenda.filter((x) => x.kind === 'flex' && x.slot && X.iso(new Date(x.slot)) === di).sort((a, b) => a.slot - b.slot);
-    let h = '<div class="sec" style="display:flex;justify-content:space-between;align-items:center">⚡ Organizado' + (L.length ? ' (' + L.filter((x) => x.done).length + '/' + L.length + ')' : '') + '<button class="chipbtn onb" data-orgh="1" style="margin:0">⚡ Organizar</button></div>';
-    if (!L.length) return h + '<p class="muted" style="margin:0 0 8px">Toca ⚡ Organizar: propongo dónde van tus tareas y tu estudio en tus ratos libres.</p>';
+    let h = '<div class="sec">📌 Lo que pusiste en tus ratos libres (' + L.filter((x) => x.done).length + '/' + L.length + ')</div>';
+    if (!L.length) return ''; // (NEXO PLAN 2) el organizador automático reemplaza esta sección cuando está vacía
     L.forEach((x) => { h += '<div class="item ' + (x.done ? 'done' : '') + '" style="--c:' + (x.topic ? '#ffc23d' : x.mision ? '#ff8a1f' : '#00e5ff') + '"><button class="chk" data-ofd="' + esc(x.id) + '">' + (x.done ? '✓' : '') + '</button><div class="bd" data-ofo="' + esc(x.id) + '"><div class="t">' + esc(x.title) + '</div><div class="h">' + X.h12(X.hhmmOf(x.slot)) + ' · ' + (x.dur || 30) + ' min' + (x.moves ? ' · reprogramado' : '') + '</div></div></div>'; });
     return h;
   }

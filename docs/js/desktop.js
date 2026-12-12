@@ -3,7 +3,7 @@
   'use strict';
   const X = window.NP; const view = document.getElementById('view');
   const wide = () => window.matchMedia('(min-width: 1000px)').matches;
-  const SIDE_HOY = ['.banner', '.now', '.dayr', '.top3', '.rutaline'];
+  const SIDE_HOY = ['.banner', '.now', '.ah', '.org', '.dayr', '.top3', '.rutaline'];
   const wrap = (cls, a, b) => { const g = document.createElement('div'); g.className = 'd2 ' + cls; const m = document.createElement('div'); const s = document.createElement('div'); s.className = 'side'; a.forEach((n) => m.appendChild(n)); b.forEach((n) => s.appendChild(n)); g.appendChild(m); g.appendChild(s); return g; };
   function layout() {
     const tab = X.tab; view.className = 'view-' + (tab === 'hoy' ? (X.hoyView === 'dia' ? 'hoy' : X.hoyView) : tab);
