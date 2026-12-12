@@ -1,5 +1,5 @@
 /* NEXO PLAN — service worker: guarda la app para que abra sin internet y se actualice sola */
-const CACHE = 'nexoplan-1.12-82271a85';
+const CACHE = 'nexoplan-2.0-p1a';
 const FILES = [
   './css/app.css',
   './icons/apple-touch-icon.png',
@@ -8,6 +8,7 @@ const FILES = [
   './icons/maskable-512.png',
   './index.html',
   './js/agenda.js',
+  './js/ahora.js',
   './js/app.js',
   './js/asistente.js',
   './js/atras.js',

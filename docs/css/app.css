@@ -481,3 +481,24 @@ header.top { justify-content: flex-start; } header.top .top-r { margin-left: aut
 .atras-p { display: block; }
 .sheet-x { position: sticky; top: 0; float: right; width: 34px; height: 34px; margin: -2px -4px 0 8px; border-radius: 50%; background: var(--card2); color: var(--tx); font-size: 15px; font-weight: 800; z-index: 2; }
 @media (min-width: 900px) { .atras.on { position: fixed; left: 26px; top: 64px; z-index: 8; } }
+
+/* ---------- NEXO PLAN 2 · Ahora con tareas + botones de colores ---------- */
+.now { border-radius: 22px; }
+.item, .card, .box, .stat div { border-radius: 16px; }
+.ah { background: var(--card); border-radius: 20px; padding: 10px; margin: -4px 0 12px; }
+.ah-r { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; cursor: pointer; touch-action: pan-y; }
+.ah-r.on { background: var(--card2); }
+.ah-r:not(.on) .ah-t { color: var(--tx2); font-weight: 500; }
+.ah-s { flex: none; min-width: 28px; text-align: center; font-size: 11px; font-weight: 800; color: #05070d; border-radius: 10px; padding: 2px 7px; }
+.ah-b { flex: 1; min-width: 0; }
+.ah-t { font-size: 14px; font-weight: 650; }
+.ah-h { font-size: 11.5px; color: var(--mut); margin-top: 1px; }
+.ah-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+.pill { --pc: var(--cyan); white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; border-radius: 22px; background: color-mix(in srgb, var(--pc) 16%, transparent); color: var(--pc); font-weight: 800; font-size: 13px; }
+.pill:active { transform: scale(.96); }
+.p-ok { --pc: #00e676; } .p-later { --pc: #448aff; } .p-no { --pc: #ff5252; } .p-time { --pc: #b388ff; } .p-note { --pc: #00e5ff; } .p-mute { --pc: #6a7390; opacity: .6; }
+.ah-tip { text-align: center; font-size: 11px; color: var(--dim); margin-top: 6px; }
+.ah-empty { font-size: 13px; color: var(--mut); padding: 4px 6px; }
+.ntk { color: var(--cyan); font-weight: 700; }
+.ia-btn { display: flex !important; width: fit-content !important; align-items: center; gap: 6px; padding: 7px 14px !important; border-radius: 20px !important; font-size: 12.5px !important; margin: 0 auto 10px !important; }
+@supports not (background: color-mix(in srgb, red 10%, transparent)) { .pill { background: #ffffff10; } }

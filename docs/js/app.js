@@ -1,7 +1,7 @@
 /* NEXO PLAN — lógica de la app */
 (function () {
   'use strict';
-  const APP_VERSION = 15, APP_NAME = '1.12';
+  const APP_VERSION = 16, APP_NAME = '2.0';
   const NO_METAS = true; // (27 nov 2026) sin metas: los proyectos son nombre, notas y tareas
   const N = window.NexoNative || null; // puente con Android (no existe en el navegador)
   const $ = (s, r = document) => r.querySelector(s);
@@ -521,14 +521,17 @@
 
   function setTab(t) {
     tab = t;
-    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    const on = t === 'hoy' && hoyView === 'agenda' ? 'agenda' : t;
+    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === on));
     render(); window.scrollTo(0, 0);
   }
-  $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { if (b.dataset.tab === 'hoy') dayOffset = 0; setTab(b.dataset.tab); } });
+  $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.tab; if (t === 'agenda') { hoyView = 'agenda'; setTab('hoy'); return; } if (t === 'hoy') { dayOffset = 0; hoyView = 'dia'; } setTab(t); });
 
   function render() {
     const d = today(); const tr = tripOf(iso(d));
     $('#topRight').innerHTML = tr ? '✈️ Fuera de casa<br>' + d.getDate() + ' ' + MESES[d.getMonth()] : 'Semana ' + weekOf(d) + '<br>' + d.getDate() + ' ' + MESES[d.getMonth()];
+    const on = tab === 'hoy' && hoyView === 'agenda' ? 'agenda' : tab;
+    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === on));
     ({ hoy: renderHoy, metas: renderMetas, ejercicio: renderEj, semana: renderSemana, yo: renderYo })[tab]();
   }
   function updBanner() {
@@ -548,9 +551,9 @@
     if (hoyView === 'asis' && window.AS) { AS.render(h); return; }
 
     const d = addDays(today(), dayOffset); const di = iso(d); const isToday = dayOffset === 0;
-    const tr = tripOf(di);
+    const tr = tripOf(di); if (window.AH) AH._ctx = null;
     h += '<div class="dayhead"><button class="arr" data-a="prev">‹</button><div class="d"><b>' + fmtDate(d) + '</b><span>' + (tr ? '✈️ Fuera de casa' : 'Semana ' + weekOf(d)) + '</span>' +
-      (isToday ? '' : '<br><button class="chipbtn" data-a="today">Volver a hoy</button>') + '</div><button class="arr" data-a="next">›</button></div>';
+      (isToday ? '<br><button class="chipbtn" data-wk="1">📅 Ver semana</button>' : '<br><button class="chipbtn" data-a="today">Volver a hoy</button>') + '</div><button class="arr" data-a="next">›</button></div>';
 
     if (tr) {
       const plan = tripPlan(tr, d); const dn = (tr.done && tr.done[di]) || {};
@@ -593,6 +596,7 @@
         }
         const pct = live ? Math.round(100 * (nm - mins(s0)) / Math.max(1, mins(e0) - mins(s0))) : 0;
         h += '<div class="now ' + (live ? '' : 'off') + '" data-open="' + b.id + '"><small>● ' + (live ? 'AHORA' : 'SIGUE') + ' · ' + h12(s0) + ' – ' + h12(e0) + '</small><h3>' + (S.anchors[b.id] ? '⚓ ' : '') + esc(title) + '</h3><p>' + esc(sub) + '</p>' + (live ? '<div class="bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' : '') + '</div>';
+        if (live && window.AH && CATS[b.cat].check && b.cat !== 'colegio') { AH._ctx = [d, b]; h += AH.html(d, b); }
       } else {
         h += '<div class="now off"><small>● DESCANSO</small><h3>A dormir 😴</h3><p>Mañana a las 5:00 am empieza tu día.</p></div>';
       }
@@ -620,7 +624,7 @@
       const stTxt = st === 'half' ? '½ A medias' : st === 'no' ? '✕ No pude' + (why ? ' · ' + why : '') : '';
       h += '<div class="item ' + ({ ok: 'done ', half: 'half ', no: 'no ' }[st] || '') + (isCur ? 'cur' : '') + '" style="--c:' + c.color + '">' +
         '<button class="chk" data-chk="' + b.id + '" aria-label="Marcar ' + esc(b.title) + '">' + ({ ok: '✓', half: '½', no: '✕' }[st] || '') + '</button>' +
-        '<div class="bd" data-open="' + b.id + '"><div class="t">' + (S.anchors[b.id] ? '⚓ ' : '') + (b.fijo ? '🔒 ' : '') + esc(b.title) + '</div><div class="h">' + h12(b.s) + ' – ' + h12(b.e) + (stTxt ? ' · <span class="stt">' + esc(stTxt) + '</span>' : '') + '</div>' +
+        '<div class="bd" data-open="' + b.id + '"><div class="t">' + (S.anchors[b.id] ? '⚓ ' : '') + (b.fijo ? '🔒 ' : '') + esc(b.title) + '</div><div class="h">' + h12(b.s) + ' – ' + h12(b.e) + (stTxt ? ' · <span class="stt">' + esc(stTxt) + '</span>' : '') + (window.AH && !st && b.cat !== 'colegio' ? (function (n) { return n ? ' · <b class="ntk">' + n + ' tarea' + (n > 1 ? 's' : '') + '</b>' : ''; })(AH.countOf(b, d)) : '') + '</div>' +
         (tp.t && b.cat !== 'colegio' && !stTxt ? '<div class="sub">' + esc(tp.t) + '</div>' : '') + (tp.carry && !st ? '<div class="carry">↪ ' + tp.carry + ' bloque' + (tp.carry > 1 ? 's' : '') + ' sin hacer' + (tp.carry >= 3 ? ' · sigue aquí' : '') + '</div>' : '') + (isCur && !st ? '<div class="sub cy">AHORA · toca el cuadro para marcar</div>' : '') + '</div>' +
         (c.tag ? '<div class="tag">' + c.tag + '</div>' : '') + '</div>';
       if (markOpen === di + '|' + b.id) {
@@ -643,6 +647,8 @@
     $('#view').innerHTML = h;
     $('#view').onclick = (e) => {
       if (onUpd(e)) return;
+      if (window.AH && AH._ctx && AH.click(e, AH._ctx[0], AH._ctx[1])) return;
+      if (e.target.closest('[data-wk]')) { setTab('semana'); return; }
       if (window.PR && PR.hoyClick(e, d)) return;
       const v = e.target.closest('[data-v]'); if (v) { hoyView = v.dataset.v; renderHoy(); return; }
       const a = e.target.closest('[data-a]'); if (a) { markOpen = null; dayOffset += a.dataset.a === 'prev' ? -1 : a.dataset.a === 'next' ? 1 : -dayOffset; renderHoy(); return; }

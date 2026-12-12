@@ -36,7 +36,7 @@
   window.addEventListener('resize', () => { const was = !!view.querySelector(':scope > .d2, :scope > .cols2'); if (was !== wide()) X.render(); });
 
   // atajos de teclado (PC)
-  const TABS = ['hoy', 'metas', 'ejercicio', 'semana', 'yo'];
+  const TABS = ['hoy', 'metas', 'agenda', 'semana', 'yo'];
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target; const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
@@ -44,7 +44,7 @@
     if (typing) return;
     const open = !document.getElementById('sheet').classList.contains('hidden') || !document.getElementById('page').classList.contains('hidden');
     if (open) return;
-    if (/^[1-5]$/.test(e.key)) { X.setTab(TABS[+e.key - 1]); e.preventDefault(); return; }
+    if (/^[1-5]$/.test(e.key)) { const k = TABS[+e.key - 1]; if (k === 'agenda') { X.setHoyView('agenda'); X.setTab('hoy'); } else { if (k === 'hoy') X.setHoyView('dia'); X.setTab(k); } e.preventDefault(); return; }
     if ((e.key === 'n' || e.key === 'N' || e.key === '+') && X.quickAdd) { X.quickAdd(); e.preventDefault(); return; }
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && X.tab === 'hoy' && X.hoyView === 'dia') { const a = document.querySelector('[data-a="' + (e.key === 'ArrowLeft' ? 'prev' : 'next') + '"]'); if (a) { a.click(); e.preventDefault(); } }
   });
